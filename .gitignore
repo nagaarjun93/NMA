@@ -2,20 +2,34 @@
 node_modules/
 NMA/node_modules/
 
-# Build outputs
+# Build outputs & targets
+target/
+build/
 dist/
 NMA/dist/
 backend/build/
 backend/bin/
 backend/.gradle/
 
-# Log files & JVM crash dumps
+# Environment files & Secrets
+.env
+.env.*
+!.env.production
+NMA/.env
+NMA/.env.local
+NMA/.env.*.local
+
+# Log files & Crash dumps
 *.log
 hs_err_pid*.log
 replay_pid*.log
 
-# System & IDE files
+# System & IDE folders
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+# File uploads / user attachments (optional)
+backend/uploads/*
+!backend/uploads/.gitkeep
