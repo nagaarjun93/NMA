@@ -1,0 +1,141 @@
+﻿================================================================================
+  UI/UX DESIGN PROMPT — SLA SkillUp | NMA Aptitude Assessment Platform
+  (Frontend Visual & Responsive Design Pass — No functional/name changes)
+================================================================================
+ 
+CONTEXT
+-------
+This is an existing full-stack project — SLA SkillUp (NMA — National Mock
+Assessment) — built with React 18 + Vite (frontend), Bootstrap 5, Spring Boot
+3.4.1 (backend), and MySQL 8. All functionality, routes, API contracts,
+component names, and the project name are FINAL and must NOT be changed.
+ 
+This prompt is scoped ONLY to improving UI/UX — visual design and
+responsiveness. Do not touch business logic, API calls, state management,
+routing, or database structure.
+ 
+GOAL
+----
+Redesign the look and feel of every existing page so the platform:
+  1. Looks modern, polished, and professional — trustworthy enough for a
+     real training institute to use in front of students and admins.
+  2. Is fully responsive across mobile, tablet, and desktop breakpoints.
+  3. Keeps a consistent design language (spacing, typography, color use,
+     component style) across the Student Portal and Admin Portal.
+ 
+BRAND
+-----
+Primary brand color : #2f3b96 (deep indigo-blue)
+Keep this as the dominant accent (navbars, primary buttons, active states,
+links, highlights). Build a small supporting palette around it:
+  - A neutral background (off-white/light gray, not pure white)
+  - A dark neutral for text (avoid pure black)
+  - One success color (score/pass states), one danger color (blocked/fail
+    states), one warning color (locked/pending states)
+Do not change the brand color itself.
+ 
+STACK CONSTRAINTS
+------------------
+  - Styling must stay within Bootstrap 5 + Bootstrap Icons (bi-*) and plain
+    CSS — no Tailwind, no CSS-in-JS libraries, no new UI framework.
+  - Use Bootstrap's grid/utility classes for responsiveness (container,
+    row/col, breakpoints: sm/md/lg/xl) instead of custom media queries
+    wherever Bootstrap utilities can do the job.
+  - Global overrides go in src/index.css only — do not fragment styles
+    across many new CSS files unless a page truly needs component-scoped
+    styles.
+  - Do not rename components, props, routes, or files.
+ 
+SCOPE — PAGES TO RESTYLE
+--------------------------
+Student Portal:
+  Home, StudentLogin, StudentRegister, StudentForgotPassword,
+  CategorySelect, Exam, Result, Leaderboard
+ 
+Admin Portal:
+  AdminLogin, Dashboard, AddQuestion, EditQuestion, ViewQuestions,
+  UploadCSV, StudentManagement, StudentResults, ViewMistakes,
+  WeeklyTestManagement, TimeSlotManagement
+ 
+Shared components:
+  Navbar, QuestionCard, ScoreSummary, StudentProtectedRoute /
+  AdminProtectedRoute (no visual output — skip)
+ 
+DESIGN REQUIREMENTS
+--------------------
+1. Layout & Responsiveness
+   - Mobile-first: every page must work cleanly at 375px width and scale
+     up gracefully to 1440px+.
+   - Navbar collapses into a proper Bootstrap hamburger menu on mobile.
+   - Tables (StudentManagement, StudentResults, ViewQuestions,
+     Leaderboard) must not overflow on small screens — use responsive
+     table wrappers or switch to stacked "card rows" on mobile.
+   - Forms (Register, Login, AddQuestion, EditQuestion) stack into a
+     single column on mobile with adequate spacing and full-width inputs.
+   - Exam.jsx question navigation must remain usable on small screens
+     (e.g. collapsible question palette instead of a wide sidebar).
+ 
+2. Visual Hierarchy & Typography
+   - One consistent heading scale across all pages (page title, section
+     title, card title, body text).
+   - Consistent card design: same border-radius, shadow depth, and
+     padding used everywhere (dashboard cards, question cards, result
+     cards).
+   - Consistent button hierarchy: one primary style (brand color, filled),
+     one secondary style (outline), one destructive style (danger, for
+     delete/block actions).
+ 
+3. Feedback & States
+   - Clear visual states for: loading, empty (no data yet), error, and
+     success — used consistently across admin tables and student pages.
+   - "Access Locked" (time-slot block) and "Completed" (weekly test)
+     states on CategorySelect need distinct, clearly readable badges.
+   - Status toggle (ACTIVE/BLOCKED) in StudentManagement should be a
+     clear colored badge/switch, not plain text.
+ 
+4. Student-Facing Pages (motivational, clean, low cognitive load)
+   - Home: hero/banner section + 4 feature cards, welcoming tone.
+   - CategorySelect: card grid for categories + a distinct highlighted
+     card for the active weekly test.
+   - Exam: distraction-free layout, visible timer, clear question
+     progress indicator, sticky submit/navigation controls on mobile.
+   - Result / Leaderboard: score should be the visual focal point (large
+     number, progress ring, or similar), leaderboard as a clean ranked
+     list/table.
+ 
+5. Admin-Facing Pages (dense, scannable, efficient)
+   - Dashboard: stat cards up top (totals: students, questions, tests,
+     avg score), clean layout below for recent activity if applicable.
+   - ViewQuestions / StudentResults / StudentManagement: compact,
+     scannable tables with search/filter controls clearly grouped above
+     the table, pagination controls clearly visible at the bottom.
+   - Forms (AddQuestion/EditQuestion/UploadCSV): clear grouping of
+     related fields, inline validation styling.
+ 
+6. Accessibility & Polish
+   - Sufficient color contrast against the brand color and neutrals
+     (WCAG AA where practical).
+   - Consistent icon usage from Bootstrap Icons (bi-*) for actions
+     (edit, delete, view, add, search, filter, lock, check).
+   - Smooth, subtle transitions on hover/focus for buttons, cards, and
+     nav links — nothing flashy or slow.
+ 
+DELIVERABLE FORMAT
+-------------------
+For each page/component restyled:
+  - Return the updated JSX file(s) with Bootstrap classes applied.
+  - Return any new/updated CSS additions to src/index.css (clearly
+    marked with a comment header per section, e.g. /* === Navbar === */).
+  - Do not include explanations, summaries, or download prompts — code
+    only, in the existing file structure.
+ 
+NON-GOALS (explicitly out of scope)
+-------------------------------------
+  - No renaming of the project, routes, components, or brand color.
+  - No changes to API calls, Axios services, AuthContext, or backend.
+  - No new UI library or CSS framework.
+  - No changes to the JWT/auth flow or time-slot access logic.
+ 
+================================================================================
+END OF UI/UX PROMPT
+================================================================================

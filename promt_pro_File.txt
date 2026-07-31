@@ -1,0 +1,545 @@
+﻿================================================================================
+  PROJECT PROMPT — SLA SkillUp | NMA Aptitude Assessment Platform
+  Full-Stack Web Application — Complete Build Specification
+================================================================================
+
+PROJECT OVERVIEW
+----------------
+Name        : SLA SkillUp (NMA — National Mock Assessment)
+Purpose     : A web-based aptitude assessment management system for IT training
+              institutes. Students practice placement-readiness exams (Quantitative,
+              Verbal, Logical, Technical) in their assigned time slots. Admins manage
+              the question bank, publish weekly tests, control student access windows,
+              and review performance analytics.
+Brand Color : #2f3b96 (deep indigo-blue)
+Live URLs   : Frontend  http://localhost:5173
+              Backend   http://localhost:8080
+
+
+================================================================================
+TECH STACK
+================================================================================
+
+FRONTEND
+  Framework   : React 18 + Vite
+  Routing     : React Router DOM v6
+  Styling     : Bootstrap 5 + Bootstrap Icons (bi-*)
+  HTTP Client : Axios  (src/services/api.js — centralized instance with JWT interceptor)
+  Auth State  : React Context API (AuthContext.jsx) + localStorage persistence
+  Code Split  : React.lazy() + Suspense for all page components
+  Run command : npm run dev  (port 5173)
+
+BACKEND
+  Framework   : Spring Boot 3.4.1  (Java 21+)
+  Build Tool  : Gradle  (.\gradlew.bat bootRun)
+  Security    : Spring Security + JWT  (io.jsonwebtoken 0.11.5)
+                @EnableWebSecurity + @EnableMethodSecurity
+  ORM         : Spring Data JPA + Hibernate  (ddl-auto: update)
+  Database    : MySQL 8  (schema: questionpro)
+  CORS        : SecurityConfig — allows http://localhost:5173 only
+  Port        : 8080
+  Run command : .\gradlew.bat bootRun --no-daemon
+
+DATABASE
+  Host        : localhost:3306
+  Schema      : questionpro  (auto-created on first run)
+  Username    : root
+  Password    : Arjun@123
+  Connection  : jdbc:mysql://localhost:3306/questionpro?createDatabaseIfNotExist=true
+                &useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+
+JVM MEMORY  (gradle.properties)
+  Gradle daemon : -Xmx512m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC
+  Spring Boot   : -Xms128m -Xmx512m -XX:MaxMetaspaceSize=192m -XX:+UseSerialGC
+                  (set via bootRun { jvmArgs } in build.gradle)
+
+
+================================================================================
+DATABASE SCHEMA — ENTITIES
+================================================================================
+
+TABLE: students
+  id            BIGINT PK AUTO_INCREMENT
+  name          VARCHAR
+  email         VARCHAR UNIQUE NOT NULL
+  password      VARCHAR  (BCrypt hashed)
+  phone         VARCHAR  (10 digits)
+  course_name   VARCHAR
+  trainer_name  VARCHAR
+  register_date DATETIME (auto — @PrePersist)
+  last_login    DATETIME
+  status        VARCHAR  DEFAULT 'ACTIVE'  (ACTIVE | BLOCKED)
+  time_slot     VARCHAR  → matches TimeSlotGroup.name
+
+TABLE: admins
+  id            BIGINT PK AUTO_INCREMENT
+  username      VARCHAR UNIQUE
+  password      VARCHAR  (BCrypt hashed)
+  Default seed  : admin / admin123
+
+TABLE: questions
+  id            BIGINT PK AUTO_INCREMENT
+  question_text TEXT
+  option_a      VARCHAR
+  option_b      VARCHAR
+  option_c      VARCHAR
+  option_d      VARCHAR
+  correct_answer VARCHAR  (A | B | C | D)
+  category      VARCHAR   (free text, e.g. "Quantitative Aptitude")
+  created_at    DATETIME  (auto)
+  updated_at    DATETIME  (auto)
+
+TABLE: results
+  id              BIGINT PK AUTO_INCREMENT
+  student_id      BIGINT FK -> students.id
+  category        VARCHAR
+  score           INT
+  total           INT
+  answers_json    TEXT   (JSON string: {questionId: answer})
+  submitted_at    DATETIME
+  time_taken      INT    (seconds)
+  correct_answers INT
+  wrong_answers   INT
+  weekly_test_id  BIGINT nullable FK -> weekly_tests.id
+
+TABLE: weekly_tests
+  id         BIGINT PK AUTO_INCREMENT
+  week_name  VARCHAR  (e.g. "Week 3")
+  topic      VARCHAR  (must exactly match a question category name)
+  duration   INT      (minutes)
+  active     BOOLEAN  (only one active at a time)
+  created_at DATETIME
+
+TABLE: time_slot_groups
+  id         BIGINT PK AUTO_INCREMENT
+  name       VARCHAR UNIQUE NOT NULL   (e.g. "10-12", "Morning-A")
+  start_time TIME   NOT NULL           (HH:mm:ss)
+  end_time   TIME   NOT NULL           (HH:mm:ss)
+  Default seeds: "10-12" (10:00-12:00), "12-3" (12:00-15:00), "3-6" (15:00-18:00)
+
+TABLE: otp_verifications
+  id          BIGINT PK AUTO_INCREMENT
+  email       VARCHAR
+  otp         VARCHAR  (6-digit)
+  expiry_time DATETIME (5 minutes from creation)
+
+
+================================================================================
+BACKEND — API ENDPOINTS
+================================================================================
+
+--- PUBLIC (no authentication required) ---
+
+POST /api/students/register
+  Body    : { name, email, password, phone, course_name, trainer_name, time_slot }
+  Returns : Saved student object (password=null in response)
+
+POST /api/students/login
+  Body    : { email, password }
+  Returns : { token: "JWT...", student: { id, name, email, time_slot } }
+  Errors  : 401 "Error: Invalid email or password"
+             403 "Error: Your student profile has been blocked..."
+
+POST /api/admin/login
+  Body    : { username, password }
+  Returns : { token: "JWT..." }
+
+POST /api/students/forgot-password/request
+  Body    : { email }
+  Returns : { message, debugOtp }  (OTP also printed in backend console)
+
+POST /api/students/forgot-password/verify
+  Body    : { email, otp, password }
+  Returns : { message: "Your password has been updated successfully." }
+
+GET /api/slots
+  Returns : [ { id, name, start_time, end_time }, ... ]
+
+GET /api/categories
+  Returns : [ "Quantitative Aptitude", "Verbal Ability", ... ]
+
+GET /api/categories/details
+  Returns : [ { category, questionCount, estimatedTime, latestUpdate, isLatest? }, ... ]
+  Note    : Sorted by most recently updated; first item gets isLatest=true
+
+GET /api/exam?category={name}
+  TIME-SLOT CHECK: 403 if outside student's assigned slot window
+                   403 if no slot and outside 10:00–18:00 global window
+  Returns : [ { id, question_text, option_a..d, category, correct_answer:null }, ... ]
+  (correct_answer is always stripped from response for security)
+
+GET /api/leaderboard
+  Returns : Top 10 results sorted by score descending
+
+
+--- STUDENT (JWT with ROLE_STUDENT required) ---
+
+POST /api/results
+  Body    : { category, answers: {questionId: "A/B/C/D"}, time_taken, weekly_test_id? }
+  Returns : { score, total }
+  Note    : Graded server-side by fetching correct_answer from DB
+
+GET /api/student/weekly/active
+  TIME-SLOT CHECK (same logic as /api/exam)
+  If blocked : { completed: false, allowed: false, message: "Access restricted..." }
+  If no test : {}
+  If active  : { weekly_test: { id, week_name, topic, duration, active, created_at },
+                 question_count: N, completed: true/false,
+                 score?, total?, completed_date?, result_id? }
+
+
+--- ADMIN (JWT with ROLE_ADMIN required) ---
+
+GET    /api/admin/questions?search=&category=       List all questions
+GET    /api/admin/questions/{id}                    Get one question
+POST   /api/admin/questions                         Add question
+PUT    /api/admin/questions/{id}                    Update question
+DELETE /api/admin/questions/{id}                    Delete question
+POST   /api/admin/questions/upload-csv              Bulk CSV import (multipart)
+
+GET    /api/admin/results                           All results (desc by date)
+GET    /api/admin/results/{id}/details              Question-by-question analysis
+
+GET    /api/admin/students                          All students
+GET    /api/admin/students/management?search=&status=&page=0&size=10  Paginated
+GET    /api/admin/students/{id}/details             Full performance dashboard
+PUT    /api/admin/students/{id}/status              Body: { status: "ACTIVE"|"BLOCKED" }
+PUT    /api/admin/students/{id}/slot                Body: { time_slot: "slot-name" }
+
+GET    /api/admin/weekly                            All weekly tests (desc)
+POST   /api/admin/weekly                            Publish weekly test
+       Body: { week_name, topic, duration }
+
+GET    /api/admin/slots                             All time slot groups
+POST   /api/admin/slots                             Create: { name, start_time, end_time }
+PUT    /api/admin/slots/{id}                        Update: { name?, start_time?, end_time? }
+DELETE /api/admin/slots/{id}                        Delete slot
+
+
+================================================================================
+FRONTEND — PAGES
+================================================================================
+
+STUDENT PORTAL
+  Home.jsx               Landing page — banner image + 4 feature cards
+  StudentLogin.jsx       Email + password → JWT → navigate /student/categories
+  StudentRegister.jsx    Full form including time_slot dropdown (loaded from /api/slots)
+  StudentForgotPassword.jsx  3-step OTP flow: enter email → enter OTP → reset password
+  CategorySelect.jsx     Weekly test card + category cards
+                         Access Locked badge shown when time-slot check returns allowed=false
+  Exam.jsx               Timed MCQ exam — per-question navigation, auto-submit on timeout
+  Result.jsx             Score display after submission
+  Leaderboard.jsx        Top 10 scores table
+
+ADMIN PORTAL
+  AdminLogin.jsx         Username + password login
+  Dashboard.jsx          Platform overview stats
+  AddQuestion.jsx        Single question add form
+  EditQuestion.jsx       Edit question by ID
+  ViewQuestions.jsx      Searchable/filterable question list
+  UploadCSV.jsx          Drag/drop CSV bulk import
+  StudentManagement.jsx  Paginated student list with:
+                         - Status toggle (ACTIVE/BLOCKED)
+                         - Time slot reassignment dropdown
+                         - Click-to-expand detail panel
+  StudentResults.jsx     All exam results table
+  ViewMistakes.jsx       Per-question analysis for a result
+  WeeklyTestManagement.jsx  Publish weekly test, view archived history
+  TimeSlotManagement.jsx   CRUD for time slot groups (name + start/end time)
+
+
+================================================================================
+ROUTING TABLE
+================================================================================
+
+PUBLIC
+  /                          Home
+  /student/login             StudentLogin
+  /student/register          StudentRegister
+  /student/forgot-password   StudentForgotPassword
+  /admin/login               AdminLogin
+
+STUDENT PROTECTED (redirects to /student/login if not authenticated)
+  /student/categories        CategorySelect
+  /student/exam              Exam  (?category=X  &weekly_test_id=N  &duration=M)
+  /student/result            Result
+  /student/leaderboard       Leaderboard
+
+ADMIN PROTECTED (redirects to /admin/login if not authenticated)
+  /admin/dashboard           Dashboard
+  /admin/questions           ViewQuestions
+  /admin/questions/add       AddQuestion
+  /admin/questions/edit/:id  EditQuestion
+  /admin/questions/upload    UploadCSV
+  /admin/students            StudentManagement
+  /admin/results             StudentResults
+  /admin/results/:id         ViewMistakes
+  /admin/weekly              WeeklyTestManagement
+  /admin/slots               TimeSlotManagement
+
+
+================================================================================
+SECURITY ARCHITECTURE
+================================================================================
+
+JWT FLOW
+  1. Student or admin logs in → backend returns signed JWT
+  2. Token stored in localStorage under key "token"
+  3. api.js Axios interceptor reads authToken (in-memory) → header: Authorization: Bearer {JWT}
+  4. JwtRequestFilter validates token → sets SecurityContextHolder
+  5. Roles: ROLE_STUDENT (for students) | ROLE_ADMIN (for admins)
+
+SPRING SECURITY CONFIG (SecurityConfig.java)
+  Annotations : @EnableWebSecurity + @EnableMethodSecurity
+  Permit All  : /api/students/register, /api/students/login, /api/admin/login,
+                /api/students/forgot-password/**, /api/categories,
+                /api/categories/details, /api/exam, /api/leaderboard, /api/slots
+  ROLE_STUDENT: /api/results
+  ROLE_ADMIN  : /api/admin/**
+  Authenticated: all other routes  (incl. /api/student/weekly/active)
+  CORS        : localhost:5173 only | methods: GET POST PUT DELETE OPTIONS
+  Sessions    : STATELESS
+
+
+================================================================================
+TIME SLOT ACCESS CONTROL SYSTEM
+================================================================================
+
+SETUP
+  1. Admin creates slot groups: name + start_time + end_time  (/admin/slots)
+  2. Students pick their group at registration (time_slot = group name)
+  3. Admin can reassign a student's slot via StudentManagement (/admin/students)
+
+RUNTIME CHECK (backend — LocalTime.now())
+  If student.timeSlot != null:
+    → Find TimeSlotGroup by name
+    → If LocalTime.now() < group.startTime OR > group.endTime → 403
+  If student.timeSlot == null (fallback):
+    → If LocalTime.now() < 10:00 OR > 18:00 → 403
+
+APPLIED ON:
+  GET /api/exam?category=X             (returns 403 plain string on block)
+  GET /api/student/weekly/active       (returns { allowed:false, message } on block)
+
+FRONTEND RESPONSE TO BLOCK
+  CategorySelect.jsx  : Shows "Access Locked" badge + time-slot message
+  Exam.jsx            : Shows error text from 403 response body
+
+DEFAULT SLOT SEEDS
+  "10-12"  → 10:00 AM – 12:00 PM
+  "12-3"   → 12:00 PM – 3:00 PM
+  "3-6"    → 3:00 PM  – 6:00 PM
+
+
+================================================================================
+WEEKLY TEST SYSTEM
+================================================================================
+
+ADMIN PUBLISHES
+  POST /api/admin/weekly  { week_name, topic, duration }
+  → Archives all existing active=true tests (sets active=false)
+  → Creates new WeeklyTest with active=true
+  → topic must exactly match a question category name
+
+STUDENT EXPERIENCE
+  CategorySelect calls GET /api/student/weekly/active
+  → If time-slot blocked      : shows "Access Locked" badge
+  → If no active test         : weekly test section not shown
+  → If active, not completed  : "Start Weekly Test" button
+    → navigates to /student/exam?category={topic}&weekly_test_id={id}&duration={minutes}
+  → If completed              : "Completed" badge + score + "View Result" button
+  One attempt only per weekly_test_id per student.
+
+
+================================================================================
+DEFAULT CREDENTIALS (seeded by DatabaseInitializer on first run)
+================================================================================
+
+Admin
+  Username : admin
+  Password : admin123
+  URL      : http://localhost:5173/admin/login
+
+Default Questions (seeded if question bank is empty)
+  1. "Which number should come next in the pattern: 3, 5, 8, 12, 17, ...?"
+     Answer: B (23) | Category: Logical Reasoning
+  2. "A train runs at 90 km/hr. What is its speed in meters per second?"
+     Answer: C (25 m/s) | Category: Quantitative Aptitude
+  3. "Choose the word most nearly opposite to 'Benevolent'."
+     Answer: B (Malevolent) | Category: Verbal Ability
+  4. "In Java, which is NOT a primitive data type?"
+     Answer: D (String) | Category: Technical Aptitude
+
+
+================================================================================
+CSV IMPORT FORMAT
+================================================================================
+
+File : .csv  UTF-8 encoded
+Row 1: Header (skipped automatically)
+Cols : question_text, option_a, option_b, option_c, option_d, correct_answer, category
+
+Example:
+question_text,option_a,option_b,option_c,option_d,correct_answer,category
+"What is 15% of 200?","20","30","25","35","B","Quantitative Aptitude"
+"Find odd one out: cat dog rose cow","rose","cat","dog","cow","A","Logical Reasoning"
+
+Rules:
+  correct_answer must be A B C or D
+  category is free text (must exactly match when used as weekly test topic)
+  Rows with < 7 columns are silently skipped
+  Max upload: 5MB
+
+
+================================================================================
+HOW TO RUN THE PROJECT
+================================================================================
+
+PREREQUISITES
+  Java 21 JDK installed
+  Node.js 18+ installed
+  MySQL 8 running on localhost:3306
+  MySQL user: root  password: Arjun@123
+
+STEP 1 — Start Backend
+  Open terminal in G:\Documents\NMA\backend
+  Run: .\gradlew.bat bootRun --no-daemon
+  Wait for: "Started BackendApplication in XX seconds"
+  (Auto seeds: admin account, 4 sample questions, 3 default time slots)
+
+STEP 2 — Start Frontend
+  Open terminal in G:\Documents\NMA\NMA
+  Run: npm run dev
+  App at: http://localhost:5173
+
+STEP 3 — Access
+  Admin  : http://localhost:5173/admin/login → admin / admin123
+  Student: Register at /student/register → Login at /student/login
+
+TROUBLESHOOTING
+  Port 8080 occupied → netstat -ano | Select-String ":8080"
+                       Stop-Process -Id {PID} -Force
+  OOM crash         → check gradle.properties has -Xmx512m
+                       check build.gradle has bootRun { jvmArgs }
+  Login fails       → verify MySQL is running, check application.properties credentials
+  CORS error        → ensure frontend runs on port 5173 (matches SecurityConfig)
+
+
+================================================================================
+PROJECT DIRECTORY LAYOUT
+================================================================================
+
+G:\Documents\NMA\
+├── NMA\                                  React Frontend (Vite)
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── index.html
+│   └── src\
+│       ├── main.jsx
+│       ├── App.jsx                       Routes definition
+│       ├── index.css                     Global styles + Bootstrap overrides
+│       ├── context\
+│       │   └── AuthContext.jsx
+│       ├── services\
+│       │   ├── api.js                    Axios + JWT interceptor
+│       │   ├── authService.js
+│       │   ├── examService.js
+│       │   └── adminService.js
+│       ├── components\
+│       │   ├── Navbar.jsx
+│       │   ├── StudentProtectedRoute.jsx
+│       │   ├── AdminProtectedRoute.jsx
+│       │   ├── QuestionCard.jsx
+│       │   └── ScoreSummary.jsx
+│       └── pages\
+│           ├── NotFound.jsx
+│           ├── student\
+│           │   ├── Home.jsx
+│           │   ├── StudentLogin.jsx
+│           │   ├── StudentRegister.jsx
+│           │   ├── StudentForgotPassword.jsx
+│           │   ├── CategorySelect.jsx
+│           │   ├── Exam.jsx
+│           │   ├── Result.jsx
+│           │   └── Leaderboard.jsx
+│           └── admin\
+│               ├── AdminLogin.jsx
+│               ├── Dashboard.jsx
+│               ├── AddQuestion.jsx
+│               ├── EditQuestion.jsx
+│               ├── ViewQuestions.jsx
+│               ├── UploadCSV.jsx
+│               ├── StudentManagement.jsx
+│               ├── StudentResults.jsx
+│               ├── ViewMistakes.jsx
+│               ├── WeeklyTestManagement.jsx
+│               └── TimeSlotManagement.jsx
+│
+└── backend\                              Spring Boot Backend (Gradle)
+    ├── build.gradle
+    ├── gradle.properties
+    ├── gradlew.bat
+    └── src\main\java\com\questionpro\
+        ├── BackendApplication.java
+        ├── config\
+        │   └── DatabaseInitializer.java
+        ├── controller\
+        │   ├── AuthController.java
+        │   ├── ExamController.java
+        │   ├── AdminController.java
+        │   └── WeeklyTestController.java
+        ├── model\
+        │   ├── Student.java
+        │   ├── Admin.java
+        │   ├── Question.java
+        │   ├── Result.java
+        │   ├── WeeklyTest.java
+        │   ├── TimeSlotGroup.java
+        │   └── OtpVerification.java
+        ├── repository\
+        │   ├── StudentRepository.java
+        │   ├── AdminRepository.java
+        │   ├── QuestionRepository.java
+        │   ├── ResultRepository.java
+        │   ├── WeeklyTestRepository.java
+        │   ├── TimeSlotGroupRepository.java
+        │   └── OtpVerificationRepository.java
+        └── security\
+            ├── SecurityConfig.java
+            ├── JwtTokenUtil.java
+            ├── JwtRequestFilter.java
+            └── MyUserDetailsService.java
+
+
+================================================================================
+KNOWN BUGS FIXED
+================================================================================
+
+1. @EnableMethodSecurity missing from SecurityConfig.java
+   @PreAuthorize annotations were silently ignored on all controllers
+   FIX: Added @EnableMethodSecurity to SecurityConfig
+
+2. @CrossOrigin(origins="*") on WeeklyTestController conflicted with global CORS
+   FIX: Removed @CrossOrigin, rely on SecurityConfig global CORS config
+
+3. CategorySelect.jsx not showing "Access Locked" when time-slot blocked
+   Response had no weekly_test key → setWeeklyTestInfo(null) hid the banner
+   FIX: Check data.allowed === false OR data.weekly_test exists
+
+4. Exam.jsx not displaying plain-string 403 error from backend
+   err.response?.data?.message was undefined for plain strings
+   FIX: Added typeof err.response?.data === 'string' fallback
+
+5. JVM OOM crash — backend process dying silently
+   -Xmx384m too small for Spring Boot; stale process occupying port 8080
+   FIX: gradle.properties -Xmx512m; build.gradle bootRun { jvmArgs -Xmx512m }
+
+6. Deprecated application.properties settings
+   Explicit MySQLDialect + open-in-view=true warnings on startup
+   FIX: Removed dialect config; set spring.jpa.open-in-view=false
+
+
+================================================================================
+END OF PROJECT PROMPT FILE
+File: G:\Documents\NMA\promt_pro_File.txt
+================================================================================

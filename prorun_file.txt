@@ -1,0 +1,223 @@
+================================================================================
+        QuestionPro - Online Aptitude Exam System - HOW TO RUN
+================================================================================
+
+Project Location: C:\Users\NAGA ARJUN\Documents\NMA
+
+Intha project la 2 parts irukku:
+  1. Backend  -> Spring Boot (Java) REST API Server
+  2. Frontend -> React (Vite) Web Application
+
+================================================================================
+                        PREREQUISITES (முதல்ல இது வேணும்)
+================================================================================
+
+1. Java JDK 21 or above install panniru
+   - Download: https://www.oracle.com/java/technologies/downloads/
+   - CMD la "java --version" nu type panni check pannu
+
+2. Node.js (v18 or above) install panniru
+   - Download: https://nodejs.org/
+   - CMD la "node --version" nu type panni check pannu
+
+3. MySQL Server (v8.0) install panniru & running irukanum
+   - Download: https://dev.mysql.com/downloads/mysql/
+   - MySQL Workbench or CMD la login aagi check pannu
+
+================================================================================
+                  STEP 1: MySQL Database Setup (Database Ready Pannu)
+================================================================================
+
+MySQL la login pannu (root user), apram intha query run pannu:
+
+   CREATE DATABASE IF NOT EXISTS questionpro;
+
+Database credentials (application.properties la already set aayirukku):
+   - URL      : jdbc:mysql://localhost:3306/questionpro
+   - Username : root
+   - Password : Arjun@123
+
+Unga MySQL password vera iruntha, intha file la change pannu:
+   C:\Users\NAGA ARJUN\Documents\NMA\backend\src\main\resources\application.properties
+
+   Line 5: spring.datasource.username=root
+   Line 6: spring.datasource.password=Arjun@123
+   (Unga username, password podu)
+
+================================================================================
+                  STEP 2: Backend Server Start Pannu (Spring Boot)
+================================================================================
+
+1. Command Prompt / PowerShell open pannu
+
+2. Backend folder ku po:
+   cd "C:\Users\NAGA ARJUN\Documents\NMA\backend"
+
+3. Server start pannu:
+   .\gradlew bootRun
+
+4. Wait pannu - "Started BackendApplication" nu message varum
+   Server run aagum: http://localhost:8080
+
+   NOTE: First time run panna konjam time edukum (dependencies download aagum).
+   "BUILD SUCCESSFUL" varanumae paarthe iruntha thappa - 
+   "Started BackendApplication in X seconds" nu varum aprom thaan ready.
+
+5. Server start aana aprom automatically:
+   - Admin account create aagum (username: admin, password: admin123)
+   - Sample aptitude questions database la load aagum
+
+   *** INTHA TERMINAL CLOSE PANNATHEENGA - Server run aaganum ***
+
+================================================================================
+                  STEP 3: Frontend Server Start Pannu (React + Vite)
+================================================================================
+
+1. VERA oru Command Prompt / PowerShell open pannu (backend terminal close pannatheenga!)
+
+2. Frontend folder ku po:
+   cd "C:\Users\NAGA ARJUN\Documents\NMA\NMA"
+
+3. First time matum run pannu (dependencies install):
+   npm install
+
+4. Dev server start pannu:
+   npm run dev
+
+5. Terminal la ippadi varum:
+   VITE ready in XXX ms
+   ➜  Local:   http://localhost:5173/
+
+   *** INTHA TERMINAL UM CLOSE PANNATHEENGA ***
+
+================================================================================
+                  STEP 4: Browser la Open Pannu
+================================================================================
+
+Browser open pannu (Chrome recommended), poi type pannu:
+
+   http://localhost:5173/
+
+Ippovae QuestionPro home page load aagum!
+
+================================================================================
+                        HOW TO USE - STUDENT FLOW
+================================================================================
+
+1. REGISTER (Pudhu Account):
+   - Home page la "Register" button click pannu
+   - Or directly po: http://localhost:5173/student/register
+   - Name, Email, Phone, Password fill pannu
+   - "Create Account" click pannu
+
+2. LOGIN:
+   - http://localhost:5173/student/login
+   - Register panna Email & Password podu
+   - "Sign In" click pannu
+
+3. EXAM EDUKKA:
+   - Login aana aprom Category Select page varum
+   - Oru category select pannu (Logical Reasoning, Quantitative, etc.)
+   - "Start Exam" click pannu
+   - Questions answer pannu
+   - "Submit Assessment" OR "Finish & Submit" button click pannu
+   - Result page la score paakalam
+
+4. LEADERBOARD:
+   - Top students ranking paakalam
+
+================================================================================
+                        HOW TO USE - ADMIN FLOW
+================================================================================
+
+1. ADMIN LOGIN:
+   - http://localhost:5173/admin/login
+   - Username: admin
+   - Password: admin123
+
+2. DASHBOARD:
+   - Login aana aprom Admin Dashboard varum
+   - Total questions, students, results ellam paakalam
+
+3. QUESTIONS MANAGE:
+   - View Questions: Ella questions um paakalam
+   - Add Question: Pudhu question add pannu
+   - Edit Question: Existing question edit pannu
+   - Upload CSV: CSV file la irunthu bulk questions upload pannu
+
+================================================================================
+                        STOP PANNANUM NA (Server Nikkattu)
+================================================================================
+
+1. Backend terminal la: Ctrl + C press pannu
+2. Frontend terminal la: Ctrl + C press pannu
+
+================================================================================
+                        COMMON PROBLEMS & SOLUTIONS
+================================================================================
+
+PROBLEM: "Port 8080 already in use"
+SOLUTION: Vera oru Java process already 8080 la run aaguthu.
+   - CMD la run pannu: netstat -ano | findstr 8080
+   - PID number note pannu
+   - Aprom: taskkill /F /PID <PID_NUMBER>
+   - Backend restart pannu
+
+PROBLEM: "Cannot connect to MySQL"
+SOLUTION: 
+   - MySQL server running irukka check pannu
+   - Username/Password correct ah check pannu (application.properties la)
+   - "questionpro" database create panniyacha check pannu
+
+PROBLEM: "npm: command not found"
+SOLUTION: Node.js install panniru - https://nodejs.org/
+
+PROBLEM: "gradlew: command not found"
+SOLUTION: Backend folder la irunthuthaane run panringa nu check pannu:
+   cd "C:\Users\NAGA ARJUN\Documents\NMA\backend"
+
+PROBLEM: Frontend page load aagala / blank page
+SOLUTION:
+   - Backend server running irukka check pannu (http://localhost:8080)
+   - Browser console la error paaru (F12 press pannu)
+   - npm install run panni paaru
+
+================================================================================
+                        QUICK START (SHORT VERSION)
+================================================================================
+
+Terminal 1 (Backend):
+   cd "C:\Users\NAGA ARJUN\Documents\NMA\backend"
+   .\gradlew bootRun
+
+Terminal 2 (Frontend):
+   cd "C:\Users\NAGA ARJUN\Documents\NMA\NMA"
+   npm install
+   npm run dev
+
+Browser:
+   http://localhost:5173/
+
+Admin Login:
+   Username: admin
+   Password: admin123
+
+================================================================================
+                        PROJECT TECH STACK
+================================================================================
+
+Frontend:
+   - React 18 (Vite 8.x build tool)
+   - React Router v6
+   - Axios (HTTP client)
+   - Bootstrap 5 (UI framework)
+
+Backend:
+   - Java 25 (targeting Java 21)
+   - Spring Boot 3.4.1
+   - Spring Security + JWT Authentication
+   - Spring Data JPA + Hibernate
+   - MySQL 8.0 Database
+   - Gradle 9.5 (build tool)
+
+================================================================================

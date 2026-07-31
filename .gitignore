@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+NMA/node_modules/
+
+# Build outputs
+dist/
+NMA/dist/
+backend/build/
+backend/bin/
+backend/.gradle/
+
+# Log files & JVM crash dumps
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# System & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

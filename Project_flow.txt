@@ -1,0 +1,164 @@
+================================================================================
+                    QUESTIONPRO - ONLINE EXAM SYSTEM FLOW & RUN GUIDE
+================================================================================
+
+This document explains:
+1. The architecture and technology stack of the project.
+2. The detailed functional workflow of the program (both Student and Admin flows).
+3. The step-by-step instructions on how to set up and run the application locally.
+
+--------------------------------------------------------------------------------
+1. PROJECT ARCHITECTURE & TECH STACK
+--------------------------------------------------------------------------------
+The project is built as a Decoupled Full-Stack Web Application consisting of:
+
+- Backend (API Server): 
+  * Framework: Spring Boot 3.4.1 (Java 25/21 targeting version 21 compatibility)
+  * Build Tool: Gradle 9.5
+  * Security: Spring Security + JSON Web Token (JWT) Authentication
+  * Database ORM: Spring Data JPA (Hibernate)
+  * Database: MySQL 8.0
+  * Key Entities/Models:
+    - Student: Registered student accounts, status (ACTIVE/BLOCKED), last login.
+    - Admin: Administrator user credentials.
+    - Question: MCQ details (question text, options A/B/C/D, correct answer, category).
+    - Result: Performance results (total score, time taken, timestamp, question-by-question breakdown, weekly test ID).
+    - OtpVerification: OTP records for secure password reset.
+    - WeeklyTest: Active weekly assessment campaigns.
+
+- Frontend (Client Application):
+  * Library: React 18
+  * Build System: Vite
+  * Routing: React Router v6
+  * Styling: Bootstrap 5 + custom CSS
+  * HTTP client: Axios (communicates with Backend API at http://localhost:8080)
+
+--------------------------------------------------------------------------------
+2. DETAILED SYSTEM WORKFLOW (HOW IT WORKS)
+--------------------------------------------------------------------------------
+
+A. DATABASE INITIALIZATION (AUTO-SEEDER)
+When the Spring Boot backend server starts, it checks if the database is empty:
+- It creates a default administrator account (Username: admin, Password: admin123).
+- It seeds 4 sample aptitude questions under different categories: Logical Reasoning, Quantitative Aptitude, Verbal Ability, Technical Aptitude.
+
+B. STUDENT PORTAL WORKFLOW
+1. REGISTRATION:
+   - A student registers at /student/register with their Name, Email, Phone, Course Name, Trainer Name, and Password.
+   - The password is encrypted securely using BCrypt (PasswordEncoder) before being stored in the database.
+2. LOGIN & JWT SECURED SESSIONS:
+   - The student logs in at /student/login using email and password.
+   - If authenticated, the backend checks if the student's status is "BLOCKED". If blocked, access is denied.
+   - If active, the student's last login timestamp is recorded, and a JWT token is generated.
+   - The token is sent to the client and stored in the React AuthContext to authorize subsequent requests.
+3. FORGOT PASSWORD (OTP RESET):
+   - If the student forgets their password, they request an OTP.
+   - The backend generates a random 6-digit OTP, saves it to OtpVerification (valid for 5 minutes), and prints it to the console (and returns it in debug mode).
+   - The student inputs the OTP and their new password. The backend verifies the OTP and updates the student's password using BCrypt.
+4. EXAM INTERACTIVE FLOW:
+   - The student accesses /student/categories where they see all question categories, question counts, estimated completion time, and latest update dates.
+   - The student selects a category and starts the exam.
+   - The backend retrieves questions for the category and filters out the 'correct_answer' field to prevent students from cheating using DevTools inspect.
+   - The student answers the questions and submits the exam.
+5. SECURE GRADING AND RESULTS:
+   - The frontend sends the selected answers along with category and time taken to the backend.
+   - The backend fetches the actual questions with correct answers from the database to securely grade the submission.
+   - The backend calculates the final score, saves a Result record (including student, category, correct answers count, wrong answers count, time taken, and JSON string of answers), and returns the score to the frontend.
+6. WEEKLY TESTS:
+   - Students can check /student/weekly/active to take any test published specifically for the week.
+   - If they have already taken it, they see their score and completion details instead of taking it again.
+7. LEADERBOARD:
+   - Students can view the Leaderboard (/student/leaderboard), which lists the top 10 results by score, along with student details.
+
+C. ADMINISTRATOR PORTAL WORKFLOW
+1. ADMIN LOGIN:
+   - The admin logs in at /admin/login using the username admin and password admin123. A JWT token is issued.
+2. DASHBOARD:
+   - The admin dashboard (/admin/dashboard) displays summary cards: Total Questions, Total Registered Students, and Total Attempted Tests.
+3. QUESTION MANAGEMENT (CRUD):
+   - Add Question: Form to add a new question with options and correct answer.
+   - View Questions: Shows list of all questions with search and category filters.
+   - Edit/Delete Question: Admin can update or delete existing questions.
+   - CSV Import: Admin can upload a CSV file (/admin/questions/upload) to import questions in bulk. The parser handles quotes and commas correctly.
+4. STUDENT MANAGEMENT:
+   - Admin can view all students, filter by status, and search by Name, Email, Course, or Trainer.
+   - Displays stats for each student: total exams taken, average score %, highest score, registration date, and last login time.
+   - Admin can click a student's profile to view their category-wise performance and detailed exam history.
+   - Admin can Block/Unblock students instantly.
+5. STUDENT RESULTS & MISTAKES VIEW:
+   - Admin can view all test results submitted by students.
+   - Admin can drill down to see a question-by-question analysis, highlighting the exact options chosen by the student vs the correct answer.
+6. WEEKLY TEST PUBLICATION:
+   - Admin can specify a week name, select a topic/category, define a duration, and publish a Weekly Test.
+   - Publishing archives all previous weekly tests, leaving only the new test active.
+
+--------------------------------------------------------------------------------
+3. HOW TO RUN THE SYSTEM LOCALLY
+--------------------------------------------------------------------------------
+
+A. PREREQUISITES
+Make sure the following are installed and configured on your Windows machine:
+1. Java JDK 21 or higher (Run "java -version" in CMD to check).
+2. Node.js (v18 or higher) (Run "node -v" in CMD to check).
+3. MySQL Database Server (v8.0) (Ensure it is running).
+
+B. STEP 1: CONFIGURE THE DATABASE
+1. Open MySQL Command Line Client or MySQL Workbench and run:
+   CREATE DATABASE IF NOT EXISTS questionpro;
+2. Verify database connection credentials inside the application configuration:
+   File: backend/src/main/resources/application.properties
+   - Check lines:
+     spring.datasource.username=root
+     spring.datasource.password=Arjun@123
+   - (Modify the username and password values if your local MySQL settings are different).
+
+C. STEP 2: START THE BACKEND SERVER
+1. Open a new Command Prompt or PowerShell terminal.
+2. Navigate to the backend directory:
+   cd "C:\Users\NAGA ARJUN\Documents\NMA\backend"
+3. Run the Spring Boot application using the Gradle wrapper:
+   .\gradlew bootRun
+4. Wait for the terminal to display a message like:
+   "Started BackendApplication in X.XXX seconds"
+   *The server runs on http://localhost:8080*
+   *Keep this terminal open.*
+
+D. STEP 3: START THE FRONTEND CLIENT
+1. Open a second Command Prompt or PowerShell terminal.
+2. Navigate to the frontend directory:
+   cd "C:\Users\NAGA ARJUN\Documents\NMA\NMA"
+3. Install dependencies (only required the first time):
+   npm install
+4. Run the React development server:
+   npm run dev
+5. The terminal will display:
+   ➜  Local:   http://localhost:5173/
+   *Keep this terminal open.*
+
+E. STEP 4: ACCESS IN THE BROWSER
+1. Open Google Chrome or any modern web browser.
+2. Visit: http://localhost:5173/
+3. Test Logins:
+   - Student Portal:
+     * Register a new student account using the "Register" button.
+     * Login with the registered credentials.
+   - Admin Portal:
+     * Navigate to: http://localhost:5173/admin/login
+     * Username: admin
+     * Password: admin123
+
+--------------------------------------------------------------------------------
+4. TROUBLESHOOTING COMMON PROBLEMS
+--------------------------------------------------------------------------------
+- PROBLEM: Port 8080 is already in use.
+  SOLUTION: Another server is running on 8080. Kill it in CMD:
+    netstat -ano | findstr 8080
+    taskkill /F /PID <PID_NUMBER>
+    (Then restart gradlew bootRun).
+
+- PROBLEM: Backend cannot connect to MySQL database.
+  SOLUTION: Check that your MySQL server is running, database "questionpro" exists, and your password matches the one in backend/src/main/resources/application.properties.
+
+- PROBLEM: Page doesn't load or displays blank.
+  SOLUTION: Check if the backend terminal is running and check for errors in the browser console by pressing F12.
+================================================================================
